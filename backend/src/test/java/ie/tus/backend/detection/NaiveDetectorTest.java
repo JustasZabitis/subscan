@@ -44,4 +44,18 @@ class NaiveDetectorTest {
 
         assertEquals(0, result.size());
     }
+
+    @Test
+    void ignoresShopWithDifferentAmounts() {
+        // a month apart but different amounts each time, just shopping
+        List<Transaction> transactions = List.of(
+                new Transaction(LocalDate.of(2026, 1, 10), "POSC10JAN TESCO STORE", new BigDecimal("-12.50"), "EUR"),
+                new Transaction(LocalDate.of(2026, 2, 9), "POSC09FEB TESCO STORE", new BigDecimal("-45.00"), "EUR"),
+                new Transaction(LocalDate.of(2026, 3, 11), "POSC11MAR TESCO STORE", new BigDecimal("-8.20"), "EUR")
+        );
+
+        List<Subscription> result = detector.detect(transactions);
+
+        assertEquals(0, result.size());
+    }
 }
