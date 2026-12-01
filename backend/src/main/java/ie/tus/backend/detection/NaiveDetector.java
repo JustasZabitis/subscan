@@ -36,24 +36,43 @@ public class NaiveDetector {
         for (String name : groups.keySet()) {
             List<Transaction> payments = groups.get(name);
 
-            // paid at least twice and about a month apart each time
-            if (payments.size() >= 2 && isMonthly(payments)) {
+
+
+            // it tries each cycle in turn: about 7 days, about a month, about 3 months,
+            // about a year. The first one that fits is the frequency. If none fit, frequency stays null and
+            // it's not a subscription.
+
+            // work out which cycle it fits, if any
+            String frequency = null;
+            if (fitsCycle(payments, 6, 8)) {
+                frequency = "weekly";
+            } else if (fitsCycle(payments, 28, 31)) {
+                frequency = "monthly";
+            } else if (fitsCycle(payments, 88, 93)) {
+                frequency = "quarterly";
+            } else if (fitsCycle(payments, 360, 370)) {
+                frequency = "yearly";
+            }
+
+            // paid at least twice and fits one of the cycles
+            if (payments.size() >= 2 && frequency != null) {
                 BigDecimal amount = payments.get(0).amount().negate(); // make it positive
-                subscriptions.add(new Subscription(name, amount, "monthly", payments.size()));
+                subscriptions.add(new Subscription(name, amount, frequency, payments.size()));
             }
         }
         return subscriptions;
     }
 
-    // checks every payment is about a month after the one before, and about the same price
-    private boolean isMonthly(List<Transaction> payments) {
+
+    // checks every payment is between minDays and maxDays after the one before, and about the same price
+    private boolean fitsCycle(List<Transaction> payments, int minDays, int maxDays) {
         for (int i = 1; i < payments.size(); i++) {
             Transaction before = payments.get(i - 1);
             Transaction after = payments.get(i);
 
             // about a month apart
             long days = Math.abs(ChronoUnit.DAYS.between(before.date(), after.date()));
-            if (days < 28 || days > 31) {
+            if (days < minDays || days > maxDays) {
                 return false;
             }
 
