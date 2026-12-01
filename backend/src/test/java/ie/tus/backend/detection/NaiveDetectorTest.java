@@ -58,4 +58,19 @@ class NaiveDetectorTest {
 
         assertEquals(0, result.size());
     }
+
+    @Test
+    void findsWeeklySubscription() {
+        // something paid every 7 days, like a weekly magazine or app
+        List<Transaction> transactions = List.of(
+                new Transaction(LocalDate.of(2026, 3, 2), "VDP-WEEKLY NEWS", new BigDecimal("-3.00"), "EUR"),
+                new Transaction(LocalDate.of(2026, 3, 9), "VDP-WEEKLY NEWS", new BigDecimal("-3.00"), "EUR"),
+                new Transaction(LocalDate.of(2026, 3, 16), "VDP-WEEKLY NEWS", new BigDecimal("-3.00"), "EUR")
+        );
+
+        List<Subscription> result = detector.detect(transactions);
+
+        assertEquals(1, result.size());
+        assertEquals("weekly", result.get(0).frequency());
+    }
 }
