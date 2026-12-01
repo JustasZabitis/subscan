@@ -29,4 +29,19 @@ class NaiveDetectorTest {
         assertEquals("Spotify", result.get(0).merchant());
         assertEquals("monthly", result.get(0).frequency());
     }
+
+    @Test
+    void ignoresBarberWithIrregularDates() {
+        // same amount every time but the gaps are 56, 37 and 44 days
+        List<Transaction> transactions = List.of(
+                new Transaction(LocalDate.of(2026, 3, 12), "POSC12MAR SUMUP  *WOL", new BigDecimal("-20.00"), "EUR"),
+                new Transaction(LocalDate.of(2026, 5, 7), "POSC07MAY SUMUP  *WOL", new BigDecimal("-20.00"), "EUR"),
+                new Transaction(LocalDate.of(2026, 6, 13), "POSC13JUN SumUp  *Wol", new BigDecimal("-20.00"), "EUR"),
+                new Transaction(LocalDate.of(2026, 7, 27), "POSC27JUL SUMUP  *WOL", new BigDecimal("-20.00"), "EUR")
+        );
+
+        List<Subscription> result = detector.detect(transactions);
+
+        assertEquals(0, result.size());
+    }
 }
