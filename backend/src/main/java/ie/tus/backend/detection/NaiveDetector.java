@@ -45,16 +45,22 @@ public class NaiveDetector {
         return subscriptions;
     }
 
-    // checks every payment is about a month after the one before
+    // checks every payment is about a month after the one before, and about the same price
     private boolean isMonthly(List<Transaction> payments) {
         for (int i = 1; i < payments.size(); i++) {
-            LocalDate before = payments.get(i - 1).date();
-            LocalDate after = payments.get(i).date();
+            Transaction before = payments.get(i - 1);
+            Transaction after = payments.get(i);
 
-            // abs because aib lists newest first and boi lists oldest first
-            long days = Math.abs(ChronoUnit.DAYS.between(before, after));
-
+            // about a month apart
+            long days = Math.abs(ChronoUnit.DAYS.between(before.date(), after.date()));
             if (days < 28 || days > 31) {
+                return false;
+            }
+
+            // about the same price (no more than 10% different)
+            double price1 = before.amount().doubleValue();
+            double price2 = after.amount().doubleValue();
+            if (Math.abs(price1 - price2) > Math.abs(price1) * 0.1) {
                 return false;
             }
         }
