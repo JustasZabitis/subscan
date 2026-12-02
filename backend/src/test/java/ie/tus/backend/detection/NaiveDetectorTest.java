@@ -73,4 +73,19 @@ class NaiveDetectorTest {
         assertEquals(1, result.size());
         assertEquals("weekly", result.get(0).frequency());
     }
+
+    @Test
+    void findsYearlySubscription() {
+        // paid once a year, like amazon prime
+        List<Transaction> transactions = List.of(
+                new Transaction(LocalDate.of(2025, 1, 5), "POS05JAN Amazon.ie", new BigDecimal("-89.00"), "EUR"),
+                new Transaction(LocalDate.of(2026, 1, 5), "POS05JAN Amazon.ie", new BigDecimal("-89.00"), "EUR")
+        );
+
+        List<Subscription> result = detector.detect(transactions);
+
+        assertEquals("yearly", result.get(0).frequency());
+    }
+
+
 }
