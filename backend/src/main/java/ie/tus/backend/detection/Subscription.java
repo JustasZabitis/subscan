@@ -7,6 +7,7 @@ public record Subscription(
         String merchant,
         BigDecimal amount,
         String frequency,   // weekly, monthly, quarterly or yearly
-        int payments        // how many times it was paid in the statement
+        int payments,        // how many times it was paid in the statement
+        double confidence   // 0 to 1, how sure we are its a subscription
 ) {
 }

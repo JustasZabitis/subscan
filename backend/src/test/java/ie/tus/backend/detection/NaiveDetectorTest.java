@@ -98,4 +98,18 @@ class NaiveDetectorTest {
 
         assertEquals(0, result.size());
     }
+
+    @Test
+    void moreDetectedPaymentsGiveHigherConfidence() {
+        // spotify paid 3 times so confidence should be 3 / 6 = 0.5
+        List<Transaction> transactions = List.of(
+                new Transaction(LocalDate.of(2026, 4, 22), "POS22APR Spotify P41B", new BigDecimal("-6.99"), "EUR"),
+                new Transaction(LocalDate.of(2026, 5, 22), "POS22MAY Spotify P42B", new BigDecimal("-6.99"), "EUR"),
+                new Transaction(LocalDate.of(2026, 6, 22), "POS22JUN Spotify P43C", new BigDecimal("-6.99"), "EUR")
+        );
+
+        List<Subscription> result = detector.detect(transactions);
+
+        assertEquals(0.5, result.get(0).confidence(), 0.01);
+    }
 }

@@ -57,7 +57,11 @@ public class NaiveDetector {
             // paid at least twice and fits one of the cycles
             if (payments.size() >= 2 && frequency != null) {
                 BigDecimal amount = payments.get(0).amount().negate(); // make it positive
-                subscriptions.add(new Subscription(name, amount, frequency, payments.size()));
+
+                // naive confidence: 6 or more payments means fully sure
+                double confidence = Math.min(1.0, payments.size() / 6.0);
+
+                subscriptions.add(new Subscription(name, amount, frequency, payments.size(), confidence));
             }
         }
         return subscriptions;
