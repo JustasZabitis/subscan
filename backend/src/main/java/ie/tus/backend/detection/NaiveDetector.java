@@ -1,0 +1,92 @@
+package ie.tus.backend.detection;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import ie.tus.backend.merchant.MerchantCleaner;
+import ie.tus.backend.parser.Transaction;
+
+// simple rule based subscription finder
+// later there will be an enhanced one to compare it against
+public class NaiveDetector {
+
+    public List<Subscription> detect(List<Transaction> transactions) {
+        MerchantCleaner cleaner = new MerchantCleaner();
+        List<Subscription> subscriptions = new ArrayList<>();
+
+        // put each shop's payments into its own list
+        Map<String, List<Transaction>> groups = new HashMap<>();
+        for (Transaction t : transactions) {
+            // only money going out (minus amounts)
+            if (t.amount().compareTo(BigDecimal.ZERO) < 0) {
+                String name = cleaner.clean(t.description());
+                if (!groups.containsKey(name)) {
+                    groups.put(name, new ArrayList<>());
+                }
+                groups.get(name).add(t);
+            }
+        }
+
+        // check each shop
+        for (String name : groups.keySet()) {
+            List<Transaction> payments = groups.get(name);
+
+
+
+            // it tries each cycle in turn: about 7 days, about a month, about 3 months,
+            // about a year. The first one that fits is the frequency. If none fit, frequency stays null and
+            // it's not a subscription.
+
+            // work out which cycle it fits, if any
+            String frequency = null;
+            if (fitsCycle(payments, 6, 8)) {
+                frequency = "weekly";
+            } else if (fitsCycle(payments, 28, 31)) {
+                frequency = "monthly";
+            } else if (fitsCycle(payments, 88, 93)) {
+                frequency = "quarterly";
+            } else if (fitsCycle(payments, 360, 370)) {
+                frequency = "yearly";
+            }
+
+            // paid at least twice and fits one of the cycles
+            if (payments.size() >= 2 && frequency != null) {
+                BigDecimal amount = payments.get(0).amount().negate(); // make it positive
+
+                // naive confidence: 6 or more payments means fully sure
+                double confidence = Math.min(1.0, payments.size() / 6.0);
+
+                subscriptions.add(new Subscription(name, amount, frequency, payments.size(), confidence));
+            }
+        }
+        return subscriptions;
+    }
+
+
+    // checks every payment is between minDays and maxDays after the one before, and about the same price
+    private boolean fitsCycle(List<Transaction> payments, int minDays, int maxDays) {
+        for (int i = 1; i < payments.size(); i++) {
+            Transaction before = payments.get(i - 1);
+            Transaction after = payments.get(i);
+
+            // about a month apart
+            long days = Math.abs(ChronoUnit.DAYS.between(before.date(), after.date()));
+            if (days < minDays || days > maxDays) {
+                return false;
+            }
+
+            // about the same price (no more than 10% different)
+            double price1 = before.amount().doubleValue();
+            double price2 = after.amount().doubleValue();
+            if (Math.abs(price1 - price2) > Math.abs(price1) * 0.1) {
+                return false;
+            }
+        }
+        return true;
+    }
+}

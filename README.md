@@ -76,6 +76,10 @@ I'm using GitHub Issues for user stories and a GitHub Projects board with two-we
 
 ## Status
 
-Sprint 1 (Nov 2026) is done. The backend is connected to Supabase, CI runs the tests on every pull request, and SubScan can read AIB and Bank of Ireland CSV exports, detect which bank a file came from, and clean up merchant names. The Sprint 1 go / no-go check on real statements found all the known subscriptions, so the project is going ahead as planned.
+**Sprint 2 (30 Nov – 13 Dec 2026), in progress.**
 
-Next (Sprint 2): the first version of the subscription detection engine.
+- **Sprint 1 (done):** the backend is connected to Supabase, CI runs the tests on every pull request, and SubScan can read AIB and Bank of Ireland CSV exports, detect which bank a file came from, and clean up merchant names. The go / no-go check on real statements found all the known subscriptions, so the project is going ahead as planned.
+- **Sprint 2 so far:** the first version of the detection engine (the naive engine) is done. It finds weekly, monthly, quarterly and yearly payments and gives each one a confidence score. On a real statement it found no false positives but missed some subscriptions, which the enhanced engine will handle later.
+- **Next:** synthetic test statements, so both engines can be measured on precision and recall.
+
+See [docs/DEVLOG.md](docs/DEVLOG.md) for decisions and findings.
