@@ -87,5 +87,15 @@ class NaiveDetectorTest {
         assertEquals("yearly", result.get(0).frequency());
     }
 
+    @Test
+    void ignoresSinglePayment() {
+        // only paid once, so theres no pattern yet
+        List<Transaction> transactions = List.of(
+                new Transaction(LocalDate.of(2026, 4, 22), "POS22APR Spotify P41B", new BigDecimal("-6.99"), "EUR")
+        );
 
+        List<Subscription> result = detector.detect(transactions);
+
+        assertEquals(0, result.size());
+    }
 }
