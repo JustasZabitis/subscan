@@ -1,0 +1,148 @@
+# SubScan – Development Log
+
+Notes on what was done, what was found and what was decided, sprint by sprint.
+Used as a record for the final report. Newest entries go at the bottom of each sprint.
+
+---
+
+## Decisions
+
+| Date | Decision | Reason |
+| --- | --- | --- |
+| Oct 2026 | Build one focused part of a subscription tracker: the detection engine | Supervisor advice: a full app already exists, so do one part well and measure it |
+| Oct 2026 | AIB and Bank of Ireland first, Revolut and PTSB later | Biggest Irish banks, both offer CSV exports |
+| Nov 2026 | Java 21 + Spring Boot with JDBC (JdbcTemplate, hand-written SQL) instead of Python/FastAPI | Matches the course, and gives control over the SQL |
+| Nov 2026 | Supabase (PostgreSQL + Auth) and Render for hosting, not Azure | Free tiers, Supabase free database doesn't expire like Render's |
+| Nov 2026 | Supabase Data API turned off | The Java backend connects to the database directly, the app never talks to the database itself |
+| Nov 2026 | Use the Session pooler connection | The direct connection is IPv6 only and doesn't work on most home networks |
+| Nov 2026 | CSV only, PDF statements are a "Won't have" for now | PDFs have no clear columns, wrapped lines and missing dates on many rows |
+| Nov 2026 | Tests run on GitHub Actions for every pull request into main | Each story is built on its own branch and merged through a PR |
+| Nov 2026 | Fuzzy matching moved out of #7 into its own story for Sprint 3 | Rules were enough for the Sprint 1 proof of concept |
+| Dec 2026 | Keep the naive engine strict, don't widen its rules to catch more | It's the baseline the enhanced engine is compared against |
+
+---
+
+## Sprint 1 (16 Nov – 29 Nov 2026)
+
+**Goal:** read AIB and BOI statements, detect the bank, clean merchant names, go / no-go check.
+
+### Done
+
+- #18 Spring Boot project, Supabase connection (`/api/health/db` returns 8 tables), GitHub Actions CI
+- #2 AIB CSV parser
+- #4 BOI CSV parser
+- #6 Bank detection from the header row (`BankDetector`)
+- #7 Merchant name cleaning (`MerchantCleaner`)
+
+### Bank file formats
+
+**AIB** (Internet Banking → Historical Transactions → Export)
+
+```
+Posted Account, Posted Transactions Date, Description, Debit Amount, Credit Amount,Balance,Transaction Type
+```
+
+- Dates are DD/MM/YYYY
+- Separate Debit and Credit columns
+- Spaces after some commas in the header
+- Reference lines (`IE26xxxx…`, `TxnDate: 08Nov2026`) come through as their own rows with an amount of 0, these get skipped
+- Newest transactions first, ends with a blank line
+- Only goes back about 2 years
+- The phone app only gives PDF statements, the CSV has to come from Internet Banking on a computer
+
+**Bank of Ireland** (365 Online → account → Export your transaction history)
+
+```
+Date,Details,Debit,Credit,Balance
+```
+
+- Dates are DD/MM/YYYY
+- Separate Debit and Credit columns
+- Details are always padded to 20 characters with spaces, so names get cut off (e.g. `CIRCLE K M6`)
+- Balance is only on the last row of each day
+- Ends with a line that is just `,`
+- Oldest transactions first
+- **Only exports 256 lines at a time**, so a long history needs several exports
+
+### Merchant name patterns
+
+| Pattern | Bank | Meaning | Example |
+| --- | --- | --- | --- |
+| `POSC` + date | BOI | Contactless card payment | `POSC27NOV EVER DISH` |
+| `POS` + date | BOI | Card payment (often online) | `POS22APR Spotify P41B` |
+| `VDP-` | AIB | Visa debit, online | `VDP-SNAPFITNES* SN` |
+| `VDC-` | AIB | Visa debit, in a shop | `VDC-TESCO STORE 35` |
+| `D/D ` | AIB | Direct debit | `D/D SPECSAVERS` |
+| `**1234` | both | Part of a card number | `VDP-Revolut**5376*` |
+| `SUMUP *`, `PAYPAL *`, `SQ *` | both | Payment company, the real shop is after the `*` | `SUMUP  *WOL` |
+
+- Spotify's reference changes every month (`P41B`, `P42B`, `P43C`…), handled with a known merchant list
+- SumUp/Square are card readers used by small businesses, so "SumUp" on its own is not a merchant
+
+### Go / no-go check
+
+Rule: if the cleaned names find under 70% of known subscriptions, cut scope to one bank and talk to supervisor.
+
+| Statement | Known subscriptions | Found as one merchant, 3+ payments | Result |
+| --- | --- | --- | --- |
+| Own BOI (Nov 2025 – Sep 2026) | 3 (Spotify, Microsoft, Zenimax) | 3 → 100% | GO |
+| Volunteer AIB (Aug – Nov 2026) | 2 (Snap Fitness, Specsavers) | 2 → 100% | GO |
+
+- VESTA \*EIR only had 2 payments in the BOI file, so it wasn't counted
+- Lots of regular shops also came up 3+ times (Tesco, Cool Mix, Revolut top-ups), these need the timing and amount rules in Sprint 2
+
+### Interesting cases to remember
+
+- **Barber (SUMUP \*WOL):** always €20 but on irregular dates (gaps of 56, 37, 44 days). Same amount, not a subscription
+- **Revolut top-ups:** paid very often but random amounts and dates
+- **ACCOUNT FEE + FEES REFUNDED (AIB):** €6 charged and refunded every month, looks like a subscription but isn't
+- **Specsavers (AIB):** went from €20.50 to €26, a real price increase example
+- **Microsoft (BOI):** €11.99 then €12.99 with a slightly different name (`Microsoft*PC` → `Microsoft*St`)
+- **CIRCLE K M6 / CIRCLE K TU** and **SUMUP \*WOL / SumUp \*Wol:** same place split in two, needs fuzzy matching
+
+---
+
+## Sprint 2 (30 Nov – 13 Dec 2026)
+
+**Goal:** naive detection engine (#8) and synthetic test statements (#17).
+
+### Naive detection engine (#8)
+
+Rules:
+
+- Only money going out
+- Group by cleaned merchant name
+- At least 2 payments
+- Every gap fits one cycle: weekly 6–8 days, monthly 28–31, quarterly 88–93, yearly 360–370
+- Each payment within 10% of the one before
+- Confidence = payments / 6, capped at 1.0
+
+### Naive engine on own BOI statement (Nov 2025 – Sep 2026)
+
+| Subscription | Found? | Why |
+| --- | --- | --- |
+| Zenimax €12.99 | Yes (4 payments) | Gaps 31, 29, 30 days |
+| VESTA \*EIR €20 | Yes (2 payments) | Gap 28 days |
+| Spotify €6.99 | **No** | One gap was 32 days (23 Apr → 25 May) |
+| Microsoft €11.99 → €12.99 | **No** | Irregular gaps, two charges on one day, price change |
+
+- False positives: 0
+- Precision: 2/2 = 100%
+- Recall: 2/4 = 50%
+
+**Why Spotify was missed:** the CSV date is when the bank *posted* the payment, not when it was charged. Spotify always charges on the 22nd (`POS22APR`, `POS22MAY`) but BOI sometimes posts it a few days later.
+
+**Ideas for the enhanced engine:**
+
+- Wider or smarter date windows, or allow one gap that's a bit off
+- Use the real date from inside the description (`POS22MAY` → 22 May) instead of the posting date
+- Handle price changes (Microsoft, Specsavers)
+- Fuzzy matching on names
+
+---
+
+## Open questions
+
+- Should the ML classifier be a "Should have" for the AI part of the course? (ask Peter)
+- Is PDF support worth adding later?
+- Ethics application: still to submit
