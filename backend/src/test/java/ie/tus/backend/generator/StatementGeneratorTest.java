@@ -1,0 +1,27 @@
+package ie.tus.backend.generator;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
+
+class StatementGeneratorTest {
+
+    StatementGenerator generator = new StatementGenerator();
+
+    @Test
+    void addsSpotifyEveryMonth() {
+        LabelledStatement statement = generator.generate(6);
+
+        // count how many spotify payments are in the fake statement
+        int spotify = 0;
+        for (var t : statement.transactions()) {
+            if (t.description().contains("Spotify")) {
+                spotify++;
+            }
+        }
+
+        assertEquals(6, spotify);
+        assertTrue(statement.realSubscriptions().contains("Spotify"));
+    }
+}
