@@ -24,4 +24,15 @@ class StatementGeneratorTest {
         assertEquals(6, spotify);
         assertTrue(statement.realSubscriptions().contains("Spotify"));
     }
+
+    @Test
+    void addsShoppingThatIsNotASubscription() {
+        LabelledStatement statement = generator.generate(6);
+
+        // there should be lots more than just the 6 spotify payments
+        assertTrue(statement.transactions().size() > 6);
+
+        // but only spotify is a real subscription
+        assertEquals(1, statement.realSubscriptions().size());
+    }
 }
