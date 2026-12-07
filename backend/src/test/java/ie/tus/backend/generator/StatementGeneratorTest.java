@@ -35,4 +35,14 @@ class StatementGeneratorTest {
         // but only spotify is a real subscription
         assertEquals(1, statement.realSubscriptions().size());
     }
+
+    @Test
+    void hasSeveralSubscriptions() {
+        LabelledStatement statement = generator.generate(6);
+
+        // spotify, netflix and a gym should all be in the answer key
+        assertEquals(3, statement.realSubscriptions().size());
+        assertTrue(statement.realSubscriptions().contains("Netflix"));
+        assertTrue(statement.realSubscriptions().contains("GYM PLUS"));
+    }
 }
