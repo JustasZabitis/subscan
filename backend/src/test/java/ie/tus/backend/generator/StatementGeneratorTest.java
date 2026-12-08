@@ -1,6 +1,7 @@
 package ie.tus.backend.generator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -29,11 +30,12 @@ class StatementGeneratorTest {
     void addsShoppingThatIsNotASubscription() {
         LabelledStatement statement = generator.generate(6);
 
-        // there should be lots more than just the 6 spotify payments
-        assertTrue(statement.transactions().size() > 6);
+        // 3 subscriptions x 6 months = 18, so anything more than that is shopping
+        assertTrue(statement.transactions().size() > 18);
 
-        // but only spotify is a real subscription
-        assertEquals(1, statement.realSubscriptions().size());
+        // shops should never be in the answer key
+        assertFalse(statement.realSubscriptions().contains("TESCO STORE"));
+        assertFalse(statement.realSubscriptions().contains("CENTRA"));
     }
 
     @Test

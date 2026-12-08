@@ -25,17 +25,15 @@ public class StatementGenerator {
         // the fake statement starts in january 2026
         LocalDate start = LocalDate.of(2026, 1, 1);
 
-        // spotify, 6.99 on the 22nd of every month
-        for (int i = 0; i < months; i++) {
-            LocalDate date = start.plusMonths(i).withDayOfMonth(22);
-
-            // make it look like a real boi description, e.g. "POS22JAN Spotify"
-            String month = date.getMonth().toString().substring(0, 3); // JANUARY -> JAN
-            String description = "POS22" + month + " Spotify";
-
-            transactions.add(new Transaction(date, description, new BigDecimal("-6.99"), "EUR"));
-        }
+        // real subscriptions, each one goes in the answer key too
+        addMonthly(transactions, months, "Spotify", "6.99", 22);
         realSubscriptions.add("Spotify");
+
+        addMonthly(transactions, months, "Netflix", "15.99", 3);
+        realSubscriptions.add("Netflix");
+
+        addMonthly(transactions, months, "GYM PLUS", "40.00", 1);
+        realSubscriptions.add("GYM PLUS");
 
         // add about 10 random shop payments every month
         for (int i = 0; i < months; i++) {
@@ -54,5 +52,21 @@ public class StatementGenerator {
         }
 
         return new LabelledStatement(transactions, realSubscriptions);
+    }
+
+    // adds a subscription paid on the same day every month
+    private void addMonthly(List<Transaction> transactions, int months, String name, String amount, int day) {
+        LocalDate start = LocalDate.of(2026, 1, 1);
+
+        for (int i = 0; i < months; i++) {
+            LocalDate date = start.plusMonths(i).withDayOfMonth(day);
+
+            // make it look like a real boi description, e.g. "POS22JAN Spotify"
+            String month = date.getMonth().toString().substring(0, 3); // JANUARY -> JAN
+            String dayText = String.format("%02d", day);                // 3 -> 03
+
+            transactions.add(new Transaction(date, "POS" + dayText + month + " " + name,
+                    new BigDecimal(amount).negate(), "EUR"));
+        }
     }
 }
