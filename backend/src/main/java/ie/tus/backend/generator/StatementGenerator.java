@@ -51,6 +51,20 @@ public class StatementGenerator {
             }
         }
 
+        // barber, always 20.00 but on random days 5 to 8 weeks apart
+        // looks like a subscription but isnt, NOT added to the answer key
+        LocalDate visit = start.plusDays(10);
+        LocalDate end = start.plusMonths(months);
+        while (visit.isBefore(end)) {
+            String month = visit.getMonth().toString().substring(0, 3);
+            String day = String.format("%02d", visit.getDayOfMonth());
+
+            transactions.add(new Transaction(visit, "POSC" + day + month + " SUMUP  *WOL",
+                    new BigDecimal("-20.00"), "EUR"));
+
+            visit = visit.plusDays(35 + random.nextInt(25)); // next visit 35 to 59 days later
+        }
+
         return new LabelledStatement(transactions, realSubscriptions);
     }
 

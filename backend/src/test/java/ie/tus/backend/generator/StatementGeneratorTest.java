@@ -47,4 +47,21 @@ class StatementGeneratorTest {
         assertTrue(statement.realSubscriptions().contains("Netflix"));
         assertTrue(statement.realSubscriptions().contains("GYM PLUS"));
     }
+
+    @Test
+    void addsBarberThatIsNotASubscription() {
+        LabelledStatement statement = generator.generate(6);
+
+        // count the barber visits
+        int barber = 0;
+        for (var t : statement.transactions()) {
+            if (t.description().contains("SUMUP  *WOL")) {
+                barber++;
+            }
+        }
+
+        // the barber is in the statement but not in the answer key
+        assertTrue(barber > 0);
+        assertFalse(statement.realSubscriptions().contains("WOL"));
+    }
 }
