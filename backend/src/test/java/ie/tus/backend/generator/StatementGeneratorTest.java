@@ -64,4 +64,19 @@ class StatementGeneratorTest {
         assertTrue(barber > 0);
         assertFalse(statement.realSubscriptions().contains("WOL"));
     }
+
+    @Test
+    void subscriptionsAreSometimesPostedLate() {
+        LabelledStatement statement = generator.generate(6);
+
+        // spotify always says POS22 but sometimes the bank posts it a few days later
+        boolean late = false;
+        for (var t : statement.transactions()) {
+            if (t.description().contains("Spotify") && t.date().getDayOfMonth() != 22) {
+                late = true;
+            }
+        }
+
+        assertTrue(late);
+    }
 }
