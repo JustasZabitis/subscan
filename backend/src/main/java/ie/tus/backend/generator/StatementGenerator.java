@@ -73,7 +73,9 @@ public class StatementGenerator {
         LocalDate start = LocalDate.of(2026, 1, 1);
 
         for (int i = 0; i < months; i++) {
-            LocalDate date = start.plusMonths(i).withDayOfMonth(day);
+
+            // the bank sometimes posts it 0 to 3 days after the real charge date
+            LocalDate date = start.plusMonths(i).withDayOfMonth(day).plusDays(random.nextInt(4));
 
             // make it look like a real boi description, e.g. "POS22JAN Spotify"
             String month = date.getMonth().toString().substring(0, 3); // JANUARY -> JAN
