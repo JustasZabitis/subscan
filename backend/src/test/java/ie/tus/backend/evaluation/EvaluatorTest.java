@@ -29,4 +29,16 @@ class EvaluatorTest {
         assertEquals(2.0 / 3, result.precision(), 0.01);
         assertEquals(2.0 / 3, result.recall(), 0.01);
     }
+
+    @Test
+    void nothingFoundGivesZeroNotNaN() {
+        // the engine found nothing at all
+        List<Subscription> found = List.of();
+        List<String> real = List.of("Spotify", "Netflix");
+
+        EvaluationResult result = new Evaluator().evaluate(found, real);
+
+        assertEquals(0.0, result.precision(), 0.01);
+        assertEquals(0.0, result.f1(), 0.01);
+    }
 }
