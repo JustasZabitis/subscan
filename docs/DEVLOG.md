@@ -139,10 +139,30 @@ Rules:
 - Handle price changes (Microsoft, Specsavers)
 - Fuzzy matching on names
 
+### Synthetic statements and first evaluation (#17)
+
+The generator makes a fake statement with an answer key:
+- 3 subscriptions: Spotify (22nd), Netflix (3rd), GYM PLUS (1st)
+- about 10 random shop payments a month (noise)
+- a barber at €20 every 35–59 days (not a subscription)
+- 0–3 day posting delays on subscriptions, like real banks
+- fixed random seed (42) so results are the same every run
+
+Naive engine on 12 months of synthetic data:
+
+| Data | Precision | Recall | F1 |
+| --- | --- | --- | --- |
+| Perfect dates | 1.0 | 1.0 | 1.0 |
+| 0–3 day posting delays | 0.0 | 0.0 | 0.0 |
+
+The naive rule needs every gap to be 28–31 days, so one late payment over 12 months
+rejects the whole subscription. No false positives in either run (shops and barber ignored).
+This is the main reason for the enhanced engine.
+
 ---
 
 ## Open questions
 
-- Should the ML classifier be a "Should have" for the AI part of the course? (ask Peter)
+- Should the ML classifier be a "Should have" for the AI part of the course? 
 - Is PDF support worth adding later?
 - Ethics application: still to submit
