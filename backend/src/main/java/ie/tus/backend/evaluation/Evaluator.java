@@ -22,9 +22,20 @@ public class Evaluator {
         // real ones the engine didnt find
         int falseNegatives = real.size() - truePositives;
 
-        double precision = (double) truePositives / (truePositives + falsePositives);
-        double recall = (double) truePositives / (truePositives + falseNegatives);
-        double f1 = 2 * precision * recall / (precision + recall);
+        // start at 0 so we never divide by zero
+        double precision = 0;
+        double recall = 0;
+        double f1 = 0;
+
+        if (truePositives + falsePositives > 0) {
+            precision = (double) truePositives / (truePositives + falsePositives);
+        }
+        if (truePositives + falseNegatives > 0) {
+            recall = (double) truePositives / (truePositives + falseNegatives);
+        }
+        if (precision + recall > 0) {
+            f1 = 2 * precision * recall / (precision + recall);
+        }
 
         return new EvaluationResult(precision, recall, f1);
     }
