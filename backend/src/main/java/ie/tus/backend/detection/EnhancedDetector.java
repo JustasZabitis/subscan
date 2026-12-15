@@ -38,7 +38,9 @@ public class EnhancedDetector {
 
             // work out which cycle it fits, if any
             String frequency = null;
-            if (fitsCycle(payments, 6, 8)) {
+
+            // weekly needs at least 3 payments, 2 payments a week apart could just be a coincidence
+            if (payments.size() >= 3 && fitsCycle(payments, 6, 8)) {
                 frequency = "weekly";
             } else if (fitsCycle(payments, 28, 31)) {
                 frequency = "monthly";
