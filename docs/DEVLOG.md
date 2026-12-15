@@ -161,8 +161,58 @@ This is the main reason for the enhanced engine.
 
 ---
 
+## Sprint 3 (14 – 27 Dec 2026)
+
+**Goal:** start the enhanced engine (handle posting delays) and fuzzy matching (#22).
+
+### Real charge date (`ChargeDate`)
+
+- BOI descriptions have the real charge date inside them: `POS22MAY Spotify` → 22 May
+- The CSV date is when the bank *posted* it, which can be a few days later
+- `ChargeDate.find` reads the day and month after `POS` / `POSC`, takes the year from the posting date,
+  and handles a December charge posted in January
+- AIB descriptions have no date inside, so the posting date is used
+
+### Enhanced engine, part 1
+
+Changes from the naive engine:
+
+- uses the real charge date instead of the posting date
+- allows one gap to be off, as long as there are at least 3 payments
+
+**On 12 months of synthetic data (with 0–3 day posting delays):**
+
+| Engine | Precision | Recall | F1 |
+| --- | --- | --- | --- |
+| Naive | 0.0 | 0.0 | 0.0 |
+| Enhanced | 1.0 | 1.0 | 1.0 |
+
+No false positives: the barber and random shops were still ignored.
+Limitation: the synthetic subscriptions all have the date in the description (BOI style).
+
+**On own BOI statement (Nov 2025 – Sep 2026):**
+
+| Engine | Found | Precision | Recall |
+| --- | --- | --- | --- |
+| Naive | Zenimax, VESTA \*EIR | 1.00 | 0.50 |
+| Enhanced | Spotify, Zenimax, VESTA \*EIR, Darouiche H | 0.75 | 0.75 |
+
+- Spotify is now found, because the real charge dates give exact monthly gaps
+- **Darouiche H** is a false positive: a shop paid twice, 6 days apart, wrongly flagged as weekly.
+  With only 2 payments, a coincidence looks like a pattern
+- Microsoft is still missed (price change, two charges on one day)
+- Shows the precision vs recall trade-off: more flexible rules catch more real subscriptions
+  but let in more false positives
+
+**Next ideas:**
+
+- Weekly needs at least 3 payments
+- Lower confidence when there are only 2 payments
+- Handle price changes and same-day duplicates (Microsoft)
+
 ## Open questions
 
 - Should the ML classifier be a "Should have" for the AI part of the course? 
 - Is PDF support worth adding later?
 - Ethics application: still to submit
+- Add AIB-style subscriptions (no date in the description) to the generator, to test the "one late gap" rule
