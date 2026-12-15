@@ -59,4 +59,32 @@ class EnhancedDetectorTest {
 
         assertEquals(0, result.size());
     }
+    @Test
+    void twoPaymentsAWeekApartIsNotEnough() {
+        // a shop paid twice, 6 days apart, just a coincidence (like Darouiche H)
+        List<Transaction> transactions = List.of(
+                new Transaction(LocalDate.of(2026, 6, 29), "POSC26JUN CORNER SHOP", new BigDecimal("-3.70"), "EUR"),
+                new Transaction(LocalDate.of(2026, 7, 3), "POSC02JUL CORNER SHOP", new BigDecimal("-3.70"), "EUR")
+        );
+
+        List<Subscription> result = detector.detect(transactions);
+
+        assertEquals(0, result.size());
+    }
+
+    @Test
+    void threeWeeklyPaymentsIsStillWeekly() {
+        // paid every 7 days, 3 times, so it should still count
+        List<Transaction> transactions = List.of(
+                new Transaction(LocalDate.of(2026, 3, 2), "VDP-WEEKLY NEWS", new BigDecimal("-3.00"), "EUR"),
+                new Transaction(LocalDate.of(2026, 3, 9), "VDP-WEEKLY NEWS", new BigDecimal("-3.00"), "EUR"),
+                new Transaction(LocalDate.of(2026, 3, 16), "VDP-WEEKLY NEWS", new BigDecimal("-3.00"), "EUR")
+        );
+
+        List<Subscription> result = detector.detect(transactions);
+
+        assertEquals("weekly", result.get(0).frequency());
+    }
 }
+
+
