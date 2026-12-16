@@ -200,6 +200,11 @@ Limitation: the synthetic subscriptions all have the date in the description (BO
 - Spotify is now found, because the real charge dates give exact monthly gaps
 - **Darouiche H** is a false positive: a shop paid twice, 6 days apart, wrongly flagged as weekly.
   With only 2 payments, a coincidence looks like a pattern
+- **Fix:** weekly now needs at least 3 payments. Re-run on own BOI statement:
+  Spotify, Zenimax, VESTA *EIR found, no false positives → precision 1.00, recall 0.75
+
+
+
 - Microsoft is still missed (price change, two charges on one day)
 - Shows the precision vs recall trade-off: more flexible rules catch more real subscriptions
   but let in more false positives
