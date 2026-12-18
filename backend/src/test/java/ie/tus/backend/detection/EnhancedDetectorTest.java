@@ -85,6 +85,22 @@ class EnhancedDetectorTest {
 
         assertEquals("weekly", result.get(0).frequency());
     }
+
+    @Test
+    void groupsNamesThatAreNearlyTheSame() {
+        // same direct debit but the name gets cut off differently some months
+        List<Transaction> transactions = List.of(
+                new Transaction(LocalDate.of(2026, 1, 5), "D/D BORD GAIS ENERGY", new BigDecimal("-60.00"), "EUR"),
+                new Transaction(LocalDate.of(2026, 2, 5), "D/D BORD GAIS ENERG", new BigDecimal("-60.00"), "EUR"),
+                new Transaction(LocalDate.of(2026, 3, 5), "D/D BORD GAIS ENERGY", new BigDecimal("-60.00"), "EUR")
+        );
+
+        List<Subscription> result = detector.detect(transactions);
+
+        // should be one monthly subscription, not two broken groups
+        assertEquals(1, result.size());
+        assertEquals("monthly", result.get(0).frequency());
+    }
 }
 
 
