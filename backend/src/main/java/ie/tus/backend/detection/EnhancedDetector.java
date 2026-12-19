@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import ie.tus.backend.merchant.FuzzyMatcher;
 
 import ie.tus.backend.merchant.MerchantCleaner;
 import ie.tus.backend.parser.Transaction;
@@ -17,6 +18,7 @@ public class EnhancedDetector {
 
     public List<Subscription> detect(List<Transaction> transactions) {
         MerchantCleaner cleaner = new MerchantCleaner();
+        FuzzyMatcher matcher = new FuzzyMatcher();
         List<Subscription> subscriptions = new ArrayList<>();
 
         // put each shop's payments into its own list (same as the naive engine)
@@ -25,6 +27,15 @@ public class EnhancedDetector {
             // only money going out (minus amounts)
             if (t.amount().compareTo(BigDecimal.ZERO) < 0) {
                 String name = cleaner.clean(t.description());
+
+                // if a group already has a name thats nearly the same, use that group
+                for (String existing : groups.keySet()) {
+                    if (matcher.isSameMerchant(existing, name)) {
+                        name = existing;
+                        break;
+                    }
+                }
+
                 if (!groups.containsKey(name)) {
                     groups.put(name, new ArrayList<>());
                 }
