@@ -54,7 +54,20 @@
             <artifactId>spring-boot-starter-webmvc-test</artifactId>
             <scope>test</scope>
         </dependency>
+
+        <!-- string similarity (jaro-winkler) for fuzzy matching merchant names -->
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-text</artifactId>
+            <version>1.13.0</version>
+        </dependency>
+
+
     </dependencies>
+
+
+
+
 
     <build>
         <plugins>
