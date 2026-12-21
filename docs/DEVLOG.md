@@ -209,6 +209,21 @@ Limitation: the synthetic subscriptions all have the date in the description (BO
 - Shows the precision vs recall trade-off: more flexible rules catch more real subscriptions
   but let in more false positives
 
+
+### Fuzzy matching (#22)
+
+- Added `FuzzyMatcher` using Jaro-Winkler similarity from Apache Commons Text, with a cut-off of 0.9.
+- `EnhancedDetector` now puts merchant names that are nearly the same into one group, e.g. `BORD GAIS ENERGY` and `BORD GAIS ENERG` (BOI cuts descriptions off at 20 characters).
+- New test `groupsNamesThatAreNearlyTheSame` was red before the change and green after.
+
+| Data | Engine | Precision | Recall | F1 |
+|------|--------|-----------|--------|----|
+| Synthetic, with posting delays | Enhanced | 1.00 | 1.00 | 1.00 |
+| Own BOI statement | Enhanced | 1.00 | 0.75 | 0.86 |
+
+- Results are the same as before. My BOI statement doesn't have names that get cut off differently, so fuzzy matching doesn't change anything there. It should help more on longer exports and other banks.
+- Microsoft is still missed because of the price change, planned for Sprint 4.
+
 **Next ideas:**
 
 - Weekly needs at least 3 payments
