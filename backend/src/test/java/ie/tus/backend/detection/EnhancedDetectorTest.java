@@ -101,6 +101,35 @@ class EnhancedDetectorTest {
         assertEquals(1, result.size());
         assertEquals("monthly", result.get(0).frequency());
     }
+
+    @Test
+    void sameDayChargesCountAsOne() {
+        // like microsoft on my boi statement, charged twice on the same day
+        List<Transaction> transactions = List.of(
+                new Transaction(LocalDate.of(2025, 12, 4), "POS03DEC Microsoft*PC", new BigDecimal("-11.99"), "EUR"),
+                new Transaction(LocalDate.of(2026, 1, 5), "POS03JAN Microsoft*PC", new BigDecimal("-11.99"), "EUR"),
+                new Transaction(LocalDate.of(2026, 2, 4), "POS03FEB MICROSOFT*PC", new BigDecimal("-11.99"), "EUR"),
+                new Transaction(LocalDate.of(2026, 5, 20), "POS19MAY Microsoft*St", new BigDecimal("-12.99"), "EUR"),
+                new Transaction(LocalDate.of(2026, 5, 20), "POS19MAY MICROSOFT*ST", new BigDecimal("-12.99"), "EUR"),
+                new Transaction(LocalDate.of(2026, 6, 22), "POS19JUN MICROSOFT PA", new BigDecimal("-12.99"), "EUR")
+        );
+
+        List<Subscription> result = detector.detect(transactions);
+
+        assertEquals(1, result.size());
+        assertEquals("Microsoft", result.get(0).merchant());
+    }
+
+    @Test
+    void twoPaymentsOnTheSameDayIsNotASubscription() {
+        // two coffees on one day, not a subscription
+        List<Transaction> transactions = List.of(
+                new Transaction(LocalDate.of(2026, 3, 2), "POSC02MAR CAFE", new BigDecimal("-4.00"), "EUR"),
+                new Transaction(LocalDate.of(2026, 3, 2), "POSC02MAR CAFE", new BigDecimal("-4.00"), "EUR")
+        );
+
+        assertEquals(0, detector.detect(transactions).size());
+    }
 }
 
 
