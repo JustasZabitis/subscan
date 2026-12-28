@@ -45,7 +45,7 @@ public class EnhancedDetector {
 
         // check each shop
         for (String name : groups.keySet()) {
-            List<Transaction> payments = groups.get(name);
+            List<Transaction> payments = removeDoubleCharges(groups.get(name));
 
             // work out which cycle it fits, if any
             String frequency = null;
@@ -72,6 +72,28 @@ public class EnhancedDetector {
             }
         }
         return subscriptions;
+    }
+
+    // if the same amount is charged twice on one day, only keep the first one
+    private List<Transaction> removeDoubleCharges(List<Transaction> payments) {
+        List<Transaction> kept = new ArrayList<>();
+
+        for (Transaction t : payments) {
+            boolean alreadyHaveIt = false;
+
+            for (Transaction k : kept) {
+                boolean sameDay = ChargeDate.find(k).equals(ChargeDate.find(t));
+                boolean sameAmount = k.amount().compareTo(t.amount()) == 0;
+                if (sameDay && sameAmount) {
+                    alreadyHaveIt = true;
+                }
+            }
+
+            if (!alreadyHaveIt) {
+                kept.add(t);
+            }
+        }
+        return kept;
     }
 
     // checks the gaps between payments fit the cycle and the price stays about the same
