@@ -130,6 +130,37 @@ class EnhancedDetectorTest {
 
         assertEquals(0, detector.detect(transactions).size());
     }
+
+    @Test
+    void stillFoundAfterABigPriceRise() {
+        // 30 euro then 40 euro, thats more than 10% but its the same subscription
+        List<Transaction> transactions = List.of(
+                new Transaction(LocalDate.of(2026, 1, 5), "D/D BROADBAND CO", new BigDecimal("-30.00"), "EUR"),
+                new Transaction(LocalDate.of(2026, 2, 5), "D/D BROADBAND CO", new BigDecimal("-30.00"), "EUR"),
+                new Transaction(LocalDate.of(2026, 3, 5), "D/D BROADBAND CO", new BigDecimal("-30.00"), "EUR"),
+                new Transaction(LocalDate.of(2026, 4, 5), "D/D BROADBAND CO", new BigDecimal("-40.00"), "EUR"),
+                new Transaction(LocalDate.of(2026, 5, 5), "D/D BROADBAND CO", new BigDecimal("-40.00"), "EUR")
+        );
+
+        List<Subscription> result = detector.detect(transactions);
+
+        assertEquals(1, result.size());
+        // should show the new price, not the old one
+        assertEquals(new BigDecimal("40.00"), result.get(0).amount());
+    }
+
+    @Test
+    void priceThatKeepsChangingIsNotASubscription() {
+        // different amount every month, like topping up a card
+        List<Transaction> transactions = List.of(
+                new Transaction(LocalDate.of(2026, 1, 5), "D/D TOP UP", new BigDecimal("-12.00"), "EUR"),
+                new Transaction(LocalDate.of(2026, 2, 5), "D/D TOP UP", new BigDecimal("-30.00"), "EUR"),
+                new Transaction(LocalDate.of(2026, 3, 5), "D/D TOP UP", new BigDecimal("-19.00"), "EUR"),
+                new Transaction(LocalDate.of(2026, 4, 5), "D/D TOP UP", new BigDecimal("-45.00"), "EUR")
+        );
+
+        assertEquals(0, detector.detect(transactions).size());
+    }
 }
 
 
