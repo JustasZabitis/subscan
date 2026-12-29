@@ -36,8 +36,8 @@ Expo app  →  Spring Boot REST API  →  Supabase (PostgreSQL)
 
 ## Banks
 
-- AIB (in progress)
-- Bank of Ireland (in progress)
+- AIB (reads CSV exports)
+- Bank of Ireland (reads CSV exports)
 - Revolut and PTSB (planned)
 
 ## Running it locally
@@ -67,7 +67,6 @@ Check it's connected at http://localhost:8080/api/health/db
 ```
 mvnw.cmd test
 ```
--TO BE DONE
 Tests are written with JUnit and also run automatically on GitHub Actions.
 
 ## Project management
@@ -76,13 +75,11 @@ I'm using GitHub Issues for user stories and a GitHub Projects board with two-we
 
 ## Status
 
-## Status
-
-Sprint 3 (14 – 27 Dec 2026), main work done.
+Sprint 4 (28 Dec 2026 – 10 Jan 2027), in progress.
 
 * Sprint 1 (done): the backend is connected to Supabase, CI runs the tests on every pull request, and SubScan can read AIB and Bank of Ireland CSV exports, detect which bank a file came from, and clean up merchant names. The go / no-go check on real statements found all the known subscriptions, so the project is going ahead as planned.
 * Sprint 2 (done): the first version of the detection engine (the naive engine) finds weekly, monthly, quarterly and yearly payments and gives each one a confidence score. A synthetic statement generator now creates fake statements with an answer key, so engines can be measured on precision, recall and F1. With perfect dates the naive engine scores 1.0, but with realistic posting delays it finds nothing, because one late payment rejects a whole subscription.
-* Sprint 3 (main work done): the enhanced engine uses the real charge date from the description (e.g. POS22MAY), allows one late payment, and needs at least 3 payments before calling something weekly. Fuzzy matching (Jaro-Winkler) groups merchant names that are nearly the same. On synthetic data with posting delays the enhanced engine scores 1.0 on precision, recall and F1. On a real BOI statement it finds 3 of 4 subscriptions with no false positives (precision 1.00, recall 0.75), compared to 2 of 4 for the naive engine.
-* Next (Sprint 4): handle price changes (Microsoft is still missed because its price went up), a smarter confidence score, and price-rise, free trial and duplicate alerts.
+* Sprint 3 (done): the enhanced engine uses the real charge date from the description (e.g. POS22MAY), allows one late payment, and needs at least 3 payments before calling something weekly. Fuzzy matching (Jaro-Winkler) groups merchant names that are nearly the same. On synthetic data with posting delays the enhanced engine scores 1.0 on precision, recall and F1. On a real BOI statement it finds 3 of 4 subscriptions with no false positives (precision 1.00, recall 0.75), compared to 2 of 4 for the naive engine.
+* Sprint 4 (in progress): the enhanced engine now ignores double charges on the same day and allows one price change, so it finds all 4 subscriptions on the real BOI statement with no false positives. This is only one statement, so it still needs testing on more. Next is a smarter confidence score, then price-rise, free trial and duplicate alerts.
 
 See [docs/DEVLOG.md](docs/DEVLOG.md) for decisions and findings.
