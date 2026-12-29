@@ -222,13 +222,37 @@ Limitation: the synthetic subscriptions all have the date in the description (BO
 | Own BOI statement | Enhanced | 1.00 | 0.75 | 0.86 |
 
 - Results are the same as before. My BOI statement doesn't have names that get cut off differently, so fuzzy matching doesn't change anything there. It should help more on longer exports and other banks.
-- Microsoft is still missed because of the price change, planned for Sprint 4.
+- Microsoft is still missed, planned for Sprint 4.
 
 **Next ideas:**
 
-- Weekly needs at least 3 payments
 - Lower confidence when there are only 2 payments
-- Handle price changes and same-day duplicates (Microsoft)
+
+---
+
+## Sprint 4 (28 Dec 2026 – 10 Jan 2027)
+
+**Goal:** price changes (#29), a smarter confidence score (#30) and alerts (#10, #11, #12).
+
+### Price changes and double charges (#29)
+
+- I thought Microsoft was missed because the price went up, but €11.99 → €12.99 is only about 8%, so it passed the 10% check
+- The real reason was two charges on the same day, which made extra bad gaps
+- **First idea:** skip any gap of 0 days. This found Microsoft but gave 3 false positives, because a shop paid twice in one day looked monthly
+- **Fix:** if the same amount is charged twice on one day, only keep one
+- One price change over 10% is now allowed, but only with at least 4 payments. With 3, Leap Card top-ups were flagged as weekly
+- The newest price is shown, not the first one
+
+| Data | Engine | Precision | Recall | F1 |
+| --- | --- | --- | --- | --- |
+| Synthetic, with posting delays | Enhanced | 1.00 | 1.00 | 1.00 |
+| Own BOI statement, before | Enhanced | 1.00 | 0.75 | 0.86 |
+| Own BOI statement, after | Enhanced | 1.00 | 1.00 | 1.00 |
+
+- Limitation: this is only 4 subscriptions on one statement, and the rules were adjusted using it, so it needs testing on statements the engine hasn't seen
+- Limitation: the synthetic data has no price rises or double charges yet
+
+---
 
 ## Open questions
 
