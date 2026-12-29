@@ -107,6 +107,7 @@ public class EnhancedDetector {
     // difference from the naive engine:
     //   1. uses the real charge date from the description, not the posting date
     //   2. allows ONE gap to be off, as long as there are at least 3 payments
+    //   3. allows ONE price change, as long as there are at least 4 payments.
     private boolean fitsCycle(List<Transaction> payments, int minDays, int maxDays) {
         int badGaps = 0;
         int priceChanges = 0;
@@ -125,7 +126,7 @@ public class EnhancedDetector {
                 badGaps++;
             }
 
-            // price still has to be about the same (no more than 10% different)
+            // count it if the price changes by more than 10%
             double price1 = before.amount().doubleValue();
             double price2 = after.amount().doubleValue();
             if (Math.abs(price1 - price2) > Math.abs(price1) * 0.1) {
