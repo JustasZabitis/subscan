@@ -63,7 +63,14 @@ public class EnhancedDetector {
 
             // paid at least twice and fits one of the cycles
             if (payments.size() >= 2 && frequency != null) {
-                BigDecimal amount = payments.get(0).amount().negate(); // make it positive
+                // use the newest payment, so it shows the current price
+                Transaction newest = payments.get(0);
+                for (Transaction t : payments) {
+                    if (t.date().isAfter(newest.date())) {
+                        newest = t;
+                    }
+                }
+                BigDecimal amount = newest.amount().negate(); // make it positive
 
                 // same confidence as the naive engine for now, a smarter one comes later
                 double confidence = Math.min(1.0, payments.size() / 6.0);
@@ -102,6 +109,7 @@ public class EnhancedDetector {
     //   2. allows ONE gap to be off, as long as there are at least 3 payments
     private boolean fitsCycle(List<Transaction> payments, int minDays, int maxDays) {
         int badGaps = 0;
+        int priceChanges = 0;
 
         for (int i = 1; i < payments.size(); i++) {
             Transaction before = payments.get(i - 1);
@@ -121,8 +129,18 @@ public class EnhancedDetector {
             double price1 = before.amount().doubleValue();
             double price2 = after.amount().doubleValue();
             if (Math.abs(price1 - price2) > Math.abs(price1) * 0.1) {
-                return false;
+                priceChanges++;
             }
+        }
+
+        // the price going up once is fine, but not if it keeps changing
+        if (priceChanges > 1) {
+            return false;
+        }
+
+        // need at least 4 payments to call it a price change
+        if (priceChanges == 1 && payments.size() < 4) {
+            return false;
         }
 
         // with 3 or more payments, one bad gap is ok
